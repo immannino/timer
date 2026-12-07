@@ -1,4 +1,5 @@
 dist
 .DS_Store
 .cache
+.parcel-cache
 node_modules

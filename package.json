@@ -1,24 +1,26 @@
 {
   "name": "timer",
-  "version": "1.0.0",
-  "description": "This is a simple timer site.",
+  "version": "2.0.0",
+  "description": "A simple, customizable count down timer.",
+  "type": "module",
+  "private": true,
   "scripts": {
-    "dev": "parcel index.html",
-    "build": "parcel build *.html --dist-dir ./docs",
-    "help": "parcel build -h"
+    "dev": "parcel index.html settings.html",
+    "build": "rm -rf dist && parcel build index.html minimal.html settings.html --dist-dir dist --public-url ./ --no-cache && cp CNAME dist/CNAME && mkdir -p dist/assets && cp assets/Logo.png dist/assets/Logo.png",
+    "test": "node --test tests/*.test.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/immannino/timer.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/immannino/timer/issues"
   },
   "homepage": "https://github.com/immannino/timer#readme",
   "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "parcel": "^2.9.0"
   },
   "devDependencies": {

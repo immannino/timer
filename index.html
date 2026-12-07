@@ -2,133 +2,96 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="title" content="timer | spaghet">
+    <title>timer | spaghet</title>
+    <meta name="description" content="A simple count down timer.">
     <meta property="og:site_name" content="timer">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:url" content="https://timer.spaghet.me">
-    <meta name="twitter:site" content="https://timer.spaghet.me">
-    <meta data-hid="title" name="title" content="timer | spaghet">
-    <meta data-hid="description" name="description" content="A simple count down timer.">
     <meta property="og:type" content="website">
+    <meta property="og:url" content="https://timer.spaghet.me">
     <meta property="og:title" content="timer | spaghet">
     <meta property="og:description" content="A simple count down timer.">
-    <meta property="og:image" content="assets/Logo.png">
+    <meta property="og:image" content="https://timer.spaghet.me/assets/Logo.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="timer | spaghet">
     <meta name="twitter:description" content="A simple count down timer.">
-    <meta name="twitter:image" content="assets/Logo.png">
+    <meta name="twitter:image" content="https://timer.spaghet.me/assets/Logo.png">
     <meta name="twitter:image:alt" content="Timer logo">
-    <title>timer | spaghet</title>
-
-    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.12"></script>
+    <meta name="theme-color" content="#ffff00">
+    <link rel="icon" href="assets/Logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="assets/Logo.svg" type="image/x-icon">
-
-  <!-- Manifest File link -->
-  <meta name="apple-mobile-web-app-status-bar" content="yellow">
-  <meta name="theme-color" content="yellow">
-  <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 </head>
 <body>
     <div id="app">
-        <nav>
+        <nav v-if="!(isTimerActive && isMinimal)">
             <h1>timer</h1>
-            <a @click="allowSound = !allowSound" class="sound-indicator" title="Toggle if you want sound to play.">
-                <img src="assets/volume-up-solid.svg" alt="Sound Playing indicator" v-if="allowSound">
-                <img src="assets/volume-mute-solid.svg" alt="Sound Playing indicator" v-else>
-            </a>
+            <div class="nav-actions">
+                <a href="settings.html" class="icon-link" title="Settings" aria-label="Settings">&#9881;</a>
+                <button class="icon-link" @click="toggleSound()" :title="settings.sound ? 'Sound on' : 'Sound off'" :aria-label="settings.sound ? 'Sound on' : 'Sound off'">
+                    <img src="assets/volume-up-solid.svg" alt="" v-if="settings.sound">
+                    <img src="assets/volume-mute-solid.svg" alt="" v-else>
+                </button>
+            </div>
         </nav>
 
-        <div class="timer" v-if="isTimerActive">
-            <div class="time" v-if="timerMeta.prettyTime">{{timerMeta.prettyTime}}</div>
+        <div v-if="isTimerActive && isMinimal" class="mini">
+            <!-- Two identical layers: the second is inverted and clipped to the growing fill, so text stays readable on both colors. -->
+            <div v-for="inverse in [false, true]" :key="inverse" class="mini-layer" :class="{ inverse }"
+                 :style="inverse ? { clipPath: 'inset(' + (100 - progressPct) + '% 0 0 0)' } : null"
+                 :aria-hidden="inverse" :inert="inverse">
+                <div class="time">{{ prettyTime }}</div>
+                <div class="minimal-time-end" v-if="settings.showEndTime && endTimeText">Timer ends at <code>{{ endTimeText }}</code></div>
+                <div class="minimal-actions" v-if="isTimerEnded">
+                    <button class="danger" @click="cancel()">STOP</button>
+                    <button class="cancel" @click="repeatTimer()">REPEAT</button>
+                </div>
+                <div class="minimal-actions" v-else>
+                    <button @click="playPause()">{{ timerStateText }}</button>
+                    <button class="cancel" @click="cancel()">CANCEL</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer" v-else-if="isTimerActive">
+            <timer-visual v-if="settings.visual !== 'none'" :kind="settings.visual" :remaining-ms="remainingMs" :duration-ms="durationMs" :status="status"></timer-visual>
+            <div class="time" aria-live="off">{{ prettyTime }}</div>
             <div class="actions" v-if="isTimerEnded">
-                <button class="danger" style="background-color: red;" @click="cancel()">STOP</button>
+                <button class="danger" @click="cancel()">STOP</button>
                 <button class="cancel" @click="repeatTimer()">REPEAT</button>
             </div>
             <div class="actions" v-else>
-                <button @click="playPause()">{{timerStateText}}</button>
+                <button @click="playPause()">{{ timerStateText }}</button>
                 <button class="cancel" @click="cancel()">CANCEL</button>
             </div>
-            <div class="end-time" v-if="timerMeta.prettyEndTime">Timer Ends at <code>{{timerMeta.prettyEndTime.toLocaleTimeString()}}</code></div>
+            <div class="end-time" v-if="settings.showEndTime && endTimeText">Timer ends at <code>{{ endTimeText }}</code></div>
         </div>
-        <div class="timer-form" v-else>
-            <h3>{{activeForm}}</h3>
+        <div class="timer-form" v-if="!isTimerActive">
+            <h3>{{ activeForm }}</h3>
             <div class="inputs">
-                <input type="number" ref="hours"   name="Hours"   id="Hours"   placeholder="hh" v-model="form.hours"   @focus="activeForm = 'HOURS'"   @input="formatMaxLength('hours', 2)" maxlength="2" min="0" max="24">
-                <input type="number" ref="minutes" name="Minutes" id="Minutes" placeholder="mm" v-model="form.minutes" @focus="activeForm = 'MINUTES'" @input="formatMaxLength('minutes', 3)" maxlength="3" min="0" max="120">
-                <input type="number" ref="seconds" name="Seconds" id="Seconds" placeholder="ss" v-model="form.seconds" @focus="activeForm = 'SECONDS'" @input="formatMaxLength('seconds', 3)" maxlength="3" min="0" max="180">
+                <input type="number" inputmode="numeric" id="Hours"   placeholder="hh" aria-label="Hours"   v-model="form.hours"   @focus="activeForm = 'HOURS'"   @input="clampField('hours', 99)"    min="0" max="99">
+                <input type="number" inputmode="numeric" id="Minutes" placeholder="mm" aria-label="Minutes" v-model="form.minutes" @focus="activeForm = 'MINUTES'" @input="clampField('minutes', 999)" min="0" max="999">
+                <input type="number" inputmode="numeric" id="Seconds" placeholder="ss" aria-label="Seconds" v-model="form.seconds" @focus="activeForm = 'SECONDS'" @input="clampField('seconds', 999)" min="0" max="999">
             </div>
             <button @click="createTimer()" :disabled="!isFormValid">START</button>
-            <div class="end-time" v-if="formEndTime">Timer ends at <code>{{formEndTime}}</code></div>
+            <div class="end-time" v-if="settings.showEndTime && formEndTime">Timer ends at <code>{{ formEndTime }}</code></div>
         </div>
 
         <div class="quick-timers" v-if="!isTimerActive">
-            <button @click="quickTimer(0,0,30);">30 Seconds</button>
-            <button @click="quickTimer(0,1,0);">1 Minute</button>
-            <button @click="quickTimer(0,3,0);">3 Minutes</button>
-            <button @click="quickTimer(0,5,0);">5 Minutes</button>
-            <button @click="quickTimer(0,10,0);">10 Minutes</button>
-            <button @click="quickTimer(0,15,0);">15 Minutes</button>
-            <button @click="quickTimer(0,30,0);">30 Minutes</button>
-            <button @click="quickTimer(1,0,0);">1 Hour</button>
+            <button @click="quickTimer(0,0,30)">30 Seconds</button>
+            <button @click="quickTimer(0,1,0)">1 Minute</button>
+            <button @click="quickTimer(0,3,0)">3 Minutes</button>
+            <button @click="quickTimer(0,5,0)">5 Minutes</button>
+            <button @click="quickTimer(0,10,0)">10 Minutes</button>
+            <button @click="quickTimer(0,15,0)">15 Minutes</button>
+            <button @click="quickTimer(0,30,0)">30 Minutes</button>
+            <button @click="quickTimer(1,0,0)">1 Hour</button>
         </div>
-        <audio src="assets/alarm.mp3" ref="audio"></audio>
+        <audio src="assets/alarm.mp3" ref="audio" preload="auto"></audio>
     </div>
     <footer>
-        Made by <a href="https://spaghet.me">tony</a> | <a href="/minimal">minimal</a>
+        Made by <a href="https://spaghet.me">tony</a> | <a href="settings.html">settings</a>
     </footer>
-    <script src="script.js">
-        /*
-        TODO:
-        - Styling
-            - make it look pretty
-            - favicon
-            - notification icon
-            - branding
-            - colors
-            - sex
-        - deploy
-            - gh pages, Domains add new sub domain for timer.spaghet.me
-        - theming
-        - persistence
-            - Allow users to refresh and keep their timers.
-            - Keep track of users past timers.
-
-        Done:
-        - Notifications
-        - Handle timer end.
-        - Play / Pause functionality
-        - Alerting ^ - Sounds and stuff or something.
-            - add music or some shit
-        */
-    </script>
-    <script type="module">
-        window.onload = () => {
-            if (Notification.permission !== "denied" && Notification.permission !== 'granted') {
-                Notification.requestPermission().then(function (permission) {
-                    console.log('%cThank you for allowing notifications.', 'font-size: 20px;background: blue; color: white;');
-                });
-            }
-        }
-        window.addEventListener('load', () => {
-          registerSW();
-        });
-    
-        // Register the Service Worker
-        async function registerSW() {
-            if ('serviceWorker' in navigator) {
-                try {
-                await navigator
-                        .serviceWorker
-                        .register(new URL('serviceworker.js', import.meta.url));
-                }
-                catch (e) {
-                console.log('SW registration failed');
-                }
-            }
-        }
-    </script>
+    <script type="module" src="src/timer.js"></script>
 </body>
 </html>

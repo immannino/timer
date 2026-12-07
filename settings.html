@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>customize | timer</title>
+    <meta name="theme-color" content="#ffff00">
+    <link rel="icon" href="assets/Logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav>
+            <h1>customize</h1>
+            <div class="nav-actions">
+                <span class="saved" :class="{ on: saved }">saved</span>
+                <a href="index.html" class="icon-link" title="Back to timer" aria-label="Back to timer">&#10005;</a>
+            </div>
+        </nav>
+
+        <section class="panel preview">
+            <div class="timer">
+                <timer-visual v-if="s.visual !== 'none'" :kind="s.visual" :remaining-ms="demoMs" :duration-ms="205000" status="running"></timer-visual>
+                <div class="time">{{ demo }}</div>
+                <div class="actions">
+                    <button type="button">PAUSE</button>
+                    <button type="button" class="cancel">CANCEL</button>
+                    <button type="button" class="danger">STOP</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Visualization</h2>
+            <label class="row"><span>Layout</span>
+                <select v-model="s.layout"><option v-for="(label, key) in layouts" :key="key" :value="key">{{ label }}</option></select>
+            </label>
+            <p class="hint">Visualizations are shown with the classic layout.</p>
+            <div class="presets">
+                <button v-for="(label, key) in visuals" :key="key" type="button" class="preset"
+                        :class="{ selected: s.visual === key }" @click="s.visual = key"
+                        :style="{ background: s.background, color: s.text, borderColor: s.text }">{{ label }}</button>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Type</h2>
+            <label class="row"><span>Interface font</span>
+                <select v-model="s.font"><option v-for="(f, key) in fonts" :key="key" :value="key">{{ f.label }}</option></select>
+            </label>
+            <label class="row"><span>Clock font</span>
+                <select v-model="s.timeFont"><option v-for="(f, key) in fonts" :key="key" :value="key">{{ f.label }}</option></select>
+            </label>
+            <label class="row"><span>Clock size ({{ s.timeSize }}rem)</span>
+                <input type="range" min="2" max="10" step="0.5" v-model.number="s.timeSize">
+            </label>
+        </section>
+
+        <section class="panel">
+            <h2>Effects</h2>
+            <label class="row"><span>Scanlines</span><input type="range" min="0" max="1" step="0.05" v-model.number="s.scanlines"></label>
+            <label class="row"><span>Glow</span><input type="range" min="0" max="1" step="0.05" v-model.number="s.glow"></label>
+            <label class="row"><span>Frame</span>
+                <select v-model="s.frame"><option v-for="(label, key) in frames" :key="key" :value="key">{{ label }}</option></select>
+            </label>
+            <label class="row" v-if="s.frame !== 'none' || s.hardShadow"><span>Frame color</span><input type="color" v-model="s.frameColor"></label>
+            <label class="row"><span>Corner radius ({{ s.corner }}px)</span><input type="range" min="0" max="24" step="1" v-model.number="s.corner"></label>
+            <label class="row"><span>Hard shadow</span><input type="checkbox" v-model="s.hardShadow"></label>
+            <label class="row"><span>UPPERCASE text</span><input type="checkbox" v-model="s.uppercase"></label>
+        </section>
+
+        <section class="panel">
+            <h2>Behavior</h2>
+            <label class="row"><span>Show end time</span><input type="checkbox" v-model="s.showEndTime"></label>
+            <label class="row"><span>Play sound when done</span><input type="checkbox" v-model="s.sound"></label>
+            <label class="row"><span>Volume</span>
+                <input type="range" min="0" max="1" step="0.05" v-model.number="s.volume" @change="testSound()">
+            </label>
+            <label class="row"><span>Desktop notifications</span><input type="checkbox" v-model="s.notifications"></label>
+        </section>
+
+        <section class="panel">
+            <h2>Theme</h2>
+            <p class="hint">A theme sets colors, fonts and visualization together. Tweak anything below afterwards.</p>
+            <div v-for="g in groups" :key="g.name" class="theme-group">
+                <h3>{{ g.name }}</h3>
+                <div class="presets">
+                    <button v-for="[key, p] in g.items" :key="key" type="button" class="preset"
+                            :class="{ selected: s.preset === key }" @click="pickPreset(key)" :style="cardStyle(key)">
+                        <span :style="{ background: swatch(key) }" class="swatch"></span>{{ p.label }}
+                    </button>
+                </div>
+            </div>
+            <div class="colors">
+                <label v-for="[key, label] in colorFields" :key="key">
+                    <span>{{ label }}</span>
+                    <input type="color" v-model="s[key]" @input="markCustom()">
+                </label>
+            </div>
+        </section>
+
+        <div class="actions"><button type="button" class="cancel" @click="reset()">RESET TO DEFAULTS</button></div>
+        <audio src="assets/alarm.mp3" ref="audio" preload="auto"></audio>
+    </div>
+    <footer>Made by <a href="https://spaghet.me">tony</a> | changes save automatically</footer>
+    <script type="module" src="src/menu.js"></script>
+</body>
+</html>

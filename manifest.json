@@ -1,16 +1,12 @@
 {
-        "name": "timer.spaghet.me",
-        "short_name": "timer",
-        "start_url": "index.html",
-        "display": "standalone",
-        "background_color": "#00FF00",
-        "theme_color": "black",
-        "description": "A simple count down timer.",
-        "icons": [
-                {
-                        "src": "assets/Logo.png",
-                        "sizes": "300x300",
-                        "type": "image/png"
-                }
-        ]
+    "name": "timer.spaghet.me",
+    "short_name": "timer",
+    "start_url": "index.html",
+    "display": "standalone",
+    "background_color": "#ffff00",
+    "theme_color": "#ffff00",
+    "description": "A simple count down timer.",
+    "icons": [
+        { "src": "assets/Logo.png", "sizes": "300x300", "type": "image/png" }
+    ]
 }
