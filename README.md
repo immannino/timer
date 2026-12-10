@@ -2,7 +2,7 @@
 
 A simple, customizable count down timer built with Vue 3 and Parcel.
 
-[Check it out](https://timer.spaghet.me)
+[Check it out](https://timer.ope.cool)
 
 - `index.html` – the timer; the gear icon opens settings
 - `settings.html` – visualization and layout, fonts, sound and notifications, and (at the bottom) themes and colors; saved in `localStorage`
